@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kitty Messages 🐾</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;color:#51435f;background:linear-gradient(135deg,#ffe0ee,#e9e1ff,#e0f5ff);min-height:100vh}
+button,input,textarea,select{font:inherit}
+button{border:0;border-radius:14px;padding:12px 17px;background:linear-gradient(120deg,#ff8eb7,#a88bff);color:white;font-weight:bold;cursor:pointer}
+button.alt{background:#f1eafa;color:#68577f}
+.wrap{width:min(950px,94%);margin:auto;padding:20px 0 45px}
+header,.row,.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:18px}
+.logo{font-size:22px;font-weight:900}
+.pill{background:#ffffffaa;border-radius:30px;padding:9px 13px;font-size:13px}
+.card{background:#ffffffdf;border:1px solid white;border-radius:24px;padding:23px;margin:14px 0;box-shadow:0 12px 40px #765b8c18}
+.center{text-align:center}
+h1{font-size:clamp(30px,6vw,48px)}
+h2{margin-top:0}
+.muted{color:#897c99}
+.small{font-size:13px}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.cat-card{background:#fff8fd;border:2px solid transparent;border-radius:18px;padding:12px;text-align:center;cursor:pointer}
+.cat-card.selected{border-color:#d58ac2}
+.cat-art{width:145px;height:145px;display:block;margin:0 auto 7px}
+.cat-art.big{width:200px;height:200px}
+.cat-svg .tail{transform-origin:165px 150px;animation:tail 1.3s infinite}
+.cat-svg .body{transform-origin:125px 150px;animation:breathe 2s infinite}
+.cat-svg.happy .body{animation:bounce .4s infinite alternate}
+.cat-svg.dance .body{animation:dance .5s infinite alternate}
+@keyframes tail{50%{transform:rotate(12deg)}}
+@keyframes breathe{50%{transform:translateY(-3px)}}
+@keyframes bounce{to{transform:translateY(-9px)}}
+@keyframes dance{to{transform:rotate(8deg) translateY(-7px)}}
+.field{flex:1;min-width:220px}
+label{font-size:14px;font-weight:bold}
+input,textarea,select{width:100%;padding:12px;border:1px solid #ead9eb;border-radius:12px;margin:6px 0 14px;background:white;color:#51435f}
+textarea{min-height:85px}
+.actions{margin-top:14px}
+.letter,.timeline-item{background:#fff8fd;border:1px solid #f4d6e6;border-radius:16px;padding:18px;white-space:pre-wrap;line-height:1.65}
+.timeline-item{margin:12px 0;animation:appear .5s both}
+@keyframes appear{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.envelope{width:220px;height:145px;background:#ffc3dc;border-radius:12px;margin:20px auto;position:relative;cursor:pointer}
+.envelope:before{content:"";position:absolute;inset:0;background:#ffacd0;clip-path:polygon(0 0,100% 0,50% 60%)}
+.envelope:after{content:"♥";position:absolute;top:58px;left:calc(50% - 14px);font-size:28px;color:white}
+.intro{position:fixed;inset:0;z-index:5;background:linear-gradient(135deg,#ffe0ee,#e9e1ff);display:grid;place-items:center;transition:opacity .7s}
+.intro.hide{opacity:0;pointer-events:none}
+.intro>div{text-align:center;animation:pop .8s}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+.heart{position:fixed;bottom:-30px;z-index:9;pointer-events:none;animation:rise 2.8s linear forwards}
+@keyframes rise{to{transform:translateY(-110vh);opacity:0}}
+footer{text-align:center;color:#998ca5;font-size:12px;margin-top:25px}
+</style>
+</head>
+
+<body>
+
+<div class="intro" id="intro">
+<div>
+<div style="font-size:80px">🐾💌</div>
+<h1>Kitty Messages</h1>
+<p>A little cat, carrying a little love.</p>
+<button onclick="closeIntro()">Let's go!</button>
+</div>
+</div>
+
+<div class="wrap">
+
+<header>
+<div class="logo">🐾 Kitty Messages</div>
+<div class="row">
+<span class="pill" id="soundState">🔊 Sounds on</span>
+<button class="alt" id="soundBtn" onclick="toggleSound()">Sound off</button>
+</div>
+</header>
+
+<section id="home" class="card center">
+<div style="font-size:65px">🐱💌</div>
+<h1>Send a little happiness.</h1>
+<p class="muted">Choose a kitty, write your message, and let the cat deliver it.</p>
+<div class="actions" style="justify-content:center">
+<button onclick="go('cafe')">Visit Cat Café</button>
+<button class="alt" onclick="go('collection')">My Collection</button>
+</div>
+</section>
+
+<section id="cafe" class="card hidden">
+<h2>☕ Cat Café</h2>
+<p class="muted">Choose your delivery cat.</p>
+<div class="grid" id="catGrid"></div>
+<div class="actions">
+<button onclick="go('editor')">Choose this kitty →</button>
+<button class="alt" onclick="go('home')">Back</button>
+</div>
+</section>
+
+<section id="editor" class="card hidden">
+<h2>💌 Create your message</h2>
+
+<div class="row">
+<div class="field">
+<label>Recipient's name</label>
+<input id="recipient" placeholder="Who is it for?">
+</div>
+
+<div class="field">
+<label>Template</label>
+<select id="template" onchange="applyTemplate()">
+<option value="">Custom</option>
+<option value="love">Love you</option>
+<option value="miss">Miss you</option>
+<option value="birthday">Birthday</option>
+<option value="thanks">Thank you</option>
+</select>
+</div>
+</div>
+
+<label>Messages (each appears separately)</label>
+<div id="messageFields">
+<textarea class="msg" placeholder="Write your first message..."></textarea>
+</div>
+
+<button class="alt" onclick="addMessage()">+ Add another message</button>
+
+<div class="row" style="margin-top:14px">
+<div class="field">
+<label>Theme</label>
+<select id="theme">
+<option>Pink clouds</option>
+<option>Moonlight</option>
+<option>Blue sky</option>
+<option>Sunset</option>
+</select>
+</div>
+
+<div class="field">
+<label>Optional gift</label>
+<select id="gift">
+<option value="">No gift</option>
+<option>🌷 Flowers</option>
+<option>🍰 Cake</option>
+<option>🧸 Teddy bear</option>
+<option>🎁 Surprise box</option>
+</select>
+</div>
+</div>
+
+<div class="row">
+<div class="field">
+<label>Optional PIN (4 digits)</label>
+<input id="pin" maxlength="4" inputmode="numeric" placeholder="Leave empty for no PIN">
+</div>
+
+<div class="field">
+<label>Optional delivery date</label>
+<input id="date" type="datetime-local">
+</div>
+</div>
+
+<div class="actions">
+<button onclick="previewMessage()">Preview</button>
+<button class="alt" onclick="go('cafe')">Change kitty</button>
+</div>
+
+<p class="small muted">This offline version doesn't upload photos or securely protect messages.</p>
+</section>
+
+<section id="preview" class="card center hidden">
+<h2>✨ Preview</h2>
+<div id="previewCat"></div>
+<h3 id="previewTitle"></h3>
+<div id="previewText" class="letter"></div>
+<div class="actions" style="justify-content:center">
+<button onclick="startDelivery()">Send with kitty</button>
+<button class="alt" onclick="go('editor')">Edit</button>
+</div>
+</section>
+
+<section id="delivery" class="card center hidden">
+<h2>📮 Your kitty is on the way!</h2>
+<div id="deliveryCat"></div>
+<div class="envelope" id="envelope" onclick="openEnvelope()"></div>
+<p id="deliveryHint" class="muted">Tap the envelope to open your message.</p>
+</section>
+
+<section id="opened" class="card center hidden">
+<h2>💗 A message for you</h2>
+<div id="openedCat"></div>
+<h3 id="openedTitle"></h3>
+<div id="timeline"></div>
+
+<div id="timelineControls" class="actions" style="justify-content:center">
+<button id="nextBtn" onclick="nextMessage()">Next message →</button>
+</div>
+
+<div id="giftArea" class="hidden">
+<h2>🎁 A little gift!</h2>
+<div id="giftDisplay" style="font-size:70px"></div>
+</div>
+
+<div class="actions" style="justify-content:center">
+<button onclick="saveCurrent()">Save to collection</button>
+<button class="alt" onclick="shareMessage()">Copy share link</button>
+<button class="alt" onclick="go('home')">Home</button>
+</div>
+
+<p id="shareNote" class="small muted"></p>
+</section>
+
+<section id="collection" class="card hidden">
+<h2>📚 My Collection</h2>
+<div id="savedList"></div>
+<button class="alt" onclick="go('home')">Back home</button>
+</section>
+
+<footer>Made with paws and kindness 🐾</footer>
+</div>
+
+<script>
+const cats={
+shy:{
+name:"Shy Kitty",
+desc:"Gentle, quiet and sweet",
+fur:"#fff7fb",
+outfit:"Pink bow & scarf"
+},
+sleepy:{
+name:"Sleepy Kitty",
+desc:"Dreamy and calm",
+fur:"#aaa6c8",
+outfit:"Lavender pajamas & nightcap"
+},
+crazy:{
+name:"Crazy Kitty",
+desc:"Playful and energetic",
+fur:"#f3a45f",
+outfit:"Colorful vest & round glasses"
+},
+royal:{
+name:"Royal Kitty",
+desc:"Elegant and confident",
+fur:"#454052",
+outfit:"Golden crown & royal cape"
+}
+};
+
+let selected="shy";
+let current=null;
+let index=0;
+let soundOn=true;
+let audio;
+
+function catSVG(id,state="",big=false){
+let c=cats[id];
+
+let eyes=state==="sleepy"
+? '<path d="M90 91q8 7 16 0M145 91q8 7 16 0" stroke="#493d5c" stroke-width="4" fill="none"/>'
+: '<g class="eyes"><ellipse cx="99" cy="91" rx="5" ry="8" fill="#493d5c"/><ellipse cx="151" cy="91" rx="5" ry="8" fill="#493d5c"/></g>';
+
+let acc="";
+
+if(id==="shy")
+acc='<path d="M119 48q-18-18-25 0 8 15 25 0 17 15 25 0-7-18-25 0" fill="#ff77ad"/><path d="M96 132q29 19 58 0" stroke="#ff9ec7" stroke-width="10" fill="none"/>';
+
+if(id==="sleepy")
+acc='<path d="M79 55q-8-40 34-31 33-10 37 27-33-8-71 4" fill="#8f7bd0"/><circle cx="113" cy="25" r="8" fill="#ffcae1"/><path d="M91 128h69v22H91z" fill="#8f7bd0"/>';
+
+if(id==="crazy")
+acc='<rect x="85" y="76" width="30" height="25" fill="none" stroke="#45bdb3" stroke-width="5"/><rect x="137" y="76" width="30" height="25" fill="none" stroke="#45bdb3" stroke-width="5"/><path d="M115 87h22" stroke="#45bdb3" stroke-width="5"/><path d="M95 132l30 12 30-12v25H95z" fill="#48c9bd"/>';
+
+if(id==="royal")
+acc='<path d="M89 56l8-28 27 20 26-20 12 28z" fill="#e8bd58" stroke="#c99431" stroke-width="3"/><circle cx="97" cy="29" r="5" fill="#fff1ad"/><circle cx="124" cy="48" r="5" fill="#fff1ad"/><circle cx="150" cy="29" r="5" fill="#fff1ad"/><path d="M90 132h70l17 29H73z" fill="#8b5b9f"/><path d="M125 135l-9 13 9 13 9-13z" fill="#f4d27c"/>';
+
+return `
+<svg class="cat-art ${big?'big':''} cat-svg ${state}" viewBox="0 0 250 220">
+<path class="tail" d="M166 153q57 8 45-38" fill="none" stroke="${c.fur}" stroke-width="19" stroke-linecap="round"/>
+<ellipse class="body" cx="125" cy="153" rx="54" ry="48" fill="${c.fur}"/>
+<path d="M80 71L76 25 112 52Q125 45 139 52L175 25 170 77" fill="${c.fur}" stroke="#d9cbdc" stroke-width="2"/>
+<ellipse cx="125" cy="91" rx="58" ry="52" fill="${c.fur}"/>
+${eyes}
+<path d="M120 104l5 4 5-4" fill="#ef8ba9"/>
+<path d="M125 108v6" stroke="#6c5369" stroke-width="2"/>
+<ellipse cx="105" cy="108" rx="9" ry="5" fill="#ffb5cb" opacity=".6"/>
+<ellipse cx="146" cy="108" rx="9" ry="5" fill="#ffb5cb" opacity=".6"/>
+${acc}
+<ellipse cx="125" cy="195" rx="33" ry="6" fill="#7e668c" opacity=".12"/>
+</svg>`;
+}
+
+function go(id){
+document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+if(id==="cafe")renderCats();
+if(id==="collection")renderSaved();
+scrollTo(0,0);
+}
+
+function closeIntro(){
+document.getElementById("intro").classList.add("hide");
+}
+setTimeout(closeIntro,3000);
+
+function renderCats(){
+catGrid.innerHTML=Object.entries(cats).map(([id,c])=>`
+<div class="cat-card ${id===selected?'selected':''}" onclick="selectCat('${id}')">
+${catSVG(id)}
+<h3>${c.name}</h3>
+<p class="small muted">${c.desc}</p>
+<p class="small">${c.outfit}</p>
+<button class="alt">Choose</button>
+</div>`).join("");
+}
+
+function selectCat(id){
+selected=id;
+renderCats();
+tone("select");
+}
+
+function applyTemplate(){
+let t=template.value;
+let v={
+love:"A little reminder: you are appreciated more than you know. 💗",
+miss:"I miss you, and I hope your day is going gently. 🐾",
+birthday:"Happy birthday! Wishing you a lovely year full of good surprises. 🎂",
+thanks:"Thank you for being thoughtful and making things better. 💕"
+}[t];
+
+if(v)document.querySelector(".msg").value=v;
+}
+
+function addMessage(){
+let t=document.createElement("textarea");
+t.className="msg";
+t.placeholder="Write another little message...";
+messageFields.appendChild(t);
+}
+
+function data(){
+return{
+to:recipient.value.trim(),
+msgs:[...document.querySelectorAll(".msg")].map(x=>x.value.trim()).filter(Boolean),
+cat:selected,
+gift:gift.value,
+pin:pin.value.trim(),
+date:date.value,
+theme:document.getElementById("theme").value
+};
+}
+
+function previewMessage(){
+let d=data();
+
+if(!d.to||!d.msgs.length)
+return alert("Add a recipient name and at least one message.");
+
+if(d.pin&&!/^\d{4}$/.test(d.pin))
+return alert("PIN must be exactly 4 digits.");
+
+current=d;
+previewCat.innerHTML=catSVG(selected,"happy",true);
+previewTitle.textContent="For "+d.to;
+previewText.textContent=d.msgs.join("\n\n♥\n\n");
+go("preview");
+}
+
+function startDelivery(){
+go("delivery");
+deliveryCat.innerHTML=catSVG(current.cat,"dance",true);
+envelope.classList.remove("open");
+tone("deliver");
+hearts(10);
+}
+
+function openEnvelope(){
+if(current.date&&new Date(current.date)>new Date()){
+deliveryHint.textContent="This message is scheduled for "+new Date(current.date).toLocaleString()+". Come back then!";
+return;
+}
+
+if(current.pin){
+let p=prompt("Enter the 4-digit PIN:");
+if(p!==current.pin)
+return alert("That PIN is not correct.");
+}
+
+envelope.classList.add("open");
+setTimeout(()=>{
+go("opened");
+beginTimeline();
+},450);
+}
+
+function beginTimeline(){
+index=0;
+openedTitle.textContent="For "+current.to;
+timeline.innerHTML="";
+giftArea.classList.add("hidden");
+timelineControls.classList.remove("hidden");
+nextBtn.disabled=false;
+showItem();
+}
+
+function showItem(){
+let d=document.createElement("div");
+d.className="timeline-item";
+
+let n=document.createElement("div");
+n.className="small muted";
+n.textContent=`Message ${index+1} of ${current.msgs.length}`;
+
+let p=document.createElement("p");
+p.textContent=current.msgs[index];
+
+d.append(n,p,document.createTextNode("💗"));
+timeline.appendChild(d);
+
+openedCat.innerHTML=catSVG(current.cat,index===current.msgs.length-1?"happy":"dance",true);
+tone("pop");
+hearts(4);
+
+nextBtn.textContent=index===current.msgs.length-1?"Show the gift 🎁":"Next message →";
+nextBtn.onclick=index===current.msgs.length-1?showGift:nextMessage;
+}
+
+function nextMessage(){
+index++;
+showItem();
+}
+
+function showGift(){
+timelineControls.classList.add("hidden");
+
+if(current.gift){
+giftArea.classList.remove("hidden");
+giftDisplay.textContent=current.gift;
+openedCat.innerHTML=catSVG(current.cat,"dance",true);
+tone("gift");
+hearts(16);
+}else{
+timelineControls.classList.remove("hidden");
+nextBtn.textContent="All done!";
+nextBtn.disabled=true;
+}
+}
+
+function saveCurrent(){
+let a=JSON.parse(localStorage.getItem("kittyCollection")||"[]");
+a.unshift({...current,created:new Date().toLocaleString()});
+localStorage.setItem("kittyCollection",JSON.stringify(a.slice(0,40)));
+alert("Saved in this browser's collection.");
+}
+
+function renderSaved(){
+let a=JSON.parse(localStorage.getItem("kittyCollection")||"[]");
+savedList.innerHTML=a.length?"":'<p class="muted">Nothing saved yet.</p>';
+
+a.forEach(x=>{
+let d=document.createElement("div");
+d.className="timeline-item";
+
+let b=document.createElement("b");
+b.textContent="For "+x.to;
+
+let p=document.createElement("p");
+p.textContent=x.msgs.join(" / ");
+
+d.append(b,p);
+savedList.appendChild(d);
+});
+}
+
+function shareMessage(){
+let x={
+to:current.to,
+msgs:current.msgs,
+cat:current.cat,
+gift:current.gift
+};
+
+let link=location.href.split("#")[0]+"#m="+btoa(unescape(encodeURIComponent(JSON.stringify(x))));
+
+if(navigator.clipboard&&navigator.clipboard.writeText){
+navigator.clipboard.writeText(link)
+.then(()=>shareNote.textContent="Link copied. It works only after publishing this page online.")
+.catch(()=>prompt("Copy link:",link));
+}else{
+prompt("Copy link:",link);
+}
+}
+
+function loadShared(){
+if(!location.hash.startsWith("#m="))return;
+
+try{
+let x=JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(3)))));
+
+if(!x.to||!x.msgs)return;
+
+current={...x,pin:"",date:""};
+selected=cats[x.cat]?x.cat:"shy";
+
+go("delivery");
+deliveryCat.innerHTML=catSVG(selected,"happy",true);
+}catch(e){}
+}
+
+function hearts(n){
+if(!soundOn)return;
+
+for(let i=0;i<n;i++){
+let h=document.createElement("span");
+h.className="heart";
+h.textContent=["💗","💕","💖","♡"][i%4];
+h.style.left=Math.random()*100+"vw";
+h.style.fontSize=(18+Math.random()*20)+"px";
+document.body.appendChild(h);
+setTimeout(()=>h.remove(),2900);
+}
+}
+
+function tone(type){
+if(!soundOn)return;
+
+try{
+audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+
+let ns=type==="deliver"?[440,554,659]:
+type==="gift"?[523,659,784,988]:
+type==="select"?[660]:[740,880];
+
+let t=audio.currentTime;
+
+ns.forEach((f,i)=>{
+let o=audio.createOscillator();
+let g=audio.createGain();
+
+o.type="sine";
+o.frequency.value=f;
+o.connect(g);
+g.connect(audio.destination);
+
+g.gain.setValueAtTime(.0001,t+i*.09);
+g.gain.exponentialRampToValueAtTime(.07,t+i*.09+.02);
+g.gain.exponentialRampToValueAtTime(.0001,t+i*.09+.15);
+
+o.start(t+i*.09);
+o.stop(t+i*.09+.17);
+});
+}catch(e){}
+}
+
+function toggleSound(){
+soundOn=!soundOn;
+soundState.textContent=soundOn?"🔊 Sounds on":"🔇 Sounds off";
+soundBtn.textContent=soundOn?"Sound off":"Sound on";
+}
+
+loadShared();
+</script>
+</body>
+</html>
